@@ -58,7 +58,12 @@ Object<GROUP> STEAM
 
 rule udp.port == 27036 => STEAM
 rule tcp.port == 27036 => STEAM
-rule tcp.port == 27017 => STEAM
+
+# Not 27017: that is MongoDB's default port, which mongodb.posa also claims,
+# and whichever loaded last won — so traffic to a MongoDB server decoded as
+# Steam and exposed no mongodb.* fields at all. Steam's connection manager
+# uses a wide range of ports and has no claim on this one strong enough to
+# take it from a database whose default it is.
 
 # IHS magic: \xFF\xFF\xFF\xFF\x21\x4C\x5F\xA0
 rule udp.content "\xff\xff\xff\xff\x21\x4c\x5f\xa0" => STEAM

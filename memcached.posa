@@ -19,6 +19,13 @@
 # Reference: https://github.com/memcached/memcached/blob/master/doc/protocol.txt
 #
 # Runs on TCP/UDP port 11211 (default).
+#
+# Note the `until any " \r"` on the command field. A memcached command ends at
+# a space when it takes arguments (`get key`) and at CR when it does not
+# (`stats`), so the field ends at *either* byte. Written as `until " \r"` it
+# would mean the two-byte sequence space-then-CR, which never occurs in the
+# protocol: the command field then decoded empty for every command and the
+# whole line landed in `rest`.
 
 Lookup MemcachedCommands
     "get"     = "Get"
@@ -62,7 +69,7 @@ Object<MEMCACHED> MEMCACHED_UDP
     uint16 sequence_number "Sequence Number" defaults(0)
     uint16 total_datagrams "Total Datagrams" defaults(1)
     uint16 reserved "Reserved" defaults(0)
-    string command until " \r" lookup MemcachedCommands "Command" defaults("get")
+    string command until any " \r" lookup MemcachedCommands "Command" defaults("get")
     payload rest "Rest"
 
     info "%s" command
@@ -78,7 +85,7 @@ Object<MEMCACHED> MEMCACHED_TCP
            "TOUCHED\r" "ERROR\r" "CLIENT_ERROR " "SERVER_ERROR " "END\r"
            "VALUE " "STAT " "VERSION "
 
-    string command until " \r" lookup MemcachedCommands "Command" defaults("get")
+    string command until any " \r" lookup MemcachedCommands "Command" defaults("get")
     payload rest "Rest"
 
     info "%s" command

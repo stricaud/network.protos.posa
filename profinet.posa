@@ -1,0 +1,66 @@
+# profinet.posa — PROFINET (IEC 61158 / IEC 61784-2), EtherType 0x8892.
+#
+# Two frame families share the ethertype and are dispatched on the Frame ID:
+#   0xFEFD / 0xFEFE  DCP (Discovery and basic Configuration Protocol) — used for
+#                    station discovery (Identify), property reads (Get) and
+#                    reconfiguration (Set: station name, IP parameters, and
+#                    reset-to-factory via the block-qualifier reset bit).
+#   0x8000-0xBBFF    cyclic RT IO data (RTC1), the process-image traffic that
+#                    carries IOPS/IOCS + output/input bytes every cycle.
+#   0xFC00-0xFEFF    alarms (not decoded here).
+#
+# DCP block layout: Option(1) Suboption(1) BlockQualifier(2) BlockLength(2)
+# Value(BlockLength).  Option 0x01 = IP parameters (MAC+IP+mask+gateway packed),
+# 0x02 = device properties (sub 0x02 = NameOfStation), 0xFF = all selector.
+# BlockQualifier bit 0x0001 = reset to factory, 0x8000 = save permanently.
+
+protocol Profinet
+    col "PROFINET"
+    abbrev "profinet"
+    uint16 frame_id "Frame ID"
+        DCP_REQ  = 0xFEFD
+        DCP_RESP = 0xFEFE
+    when frame_id == 0xFEFD or frame_id == 0xFEFE:
+        seek 0
+        layer dcp PN_DCP
+    else:
+        seek 0
+        layer rt PN_RT
+
+protocol PN_DCP
+    col "PROFINET DCP"
+    abbrev "pn_dcp"
+    uint16 frame_id "Frame ID" defaults(0xFEFD)
+        DCP_REQ  = 0xFEFD
+        DCP_RESP = 0xFEFE
+    uint8  service_id "Service ID" defaults(5)
+        Get      = 3
+        Set      = 4
+        Identify = 5
+    uint8  service_type "Service Type" defaults(0)
+        Request  = 0
+        Response = 1
+    uint32 xid "XID" defaults(1)
+    uint16 response_delay "Response Delay" defaults(0)
+    uint16 data_length "Data Length" defaults(0)
+    scope data_length
+        repeat until end as block "DCP Block"
+            uint8  option "Option" defaults(0xFF)
+                IP     = 0x01
+                Device = 0x02
+                All    = 0xFF
+            uint8  suboption "Suboption" defaults(0xFF)
+            uint16 block_qualifier "Block Qualifier" defaults(0)
+            uint16 block_length "Block Length" defaults(0)
+            bytes[block_length] value "Value"
+
+protocol PN_RT
+    col "PROFINET RT"
+    abbrev "pn_rt"
+    uint16 frame_id "Frame ID" defaults(0x8001)
+    uint16 cycle_counter "Cycle Counter" defaults(0)
+    uint8  data_status "Data Status" defaults(0x87)
+    uint8  transfer_status "Transfer Status" defaults(0)
+    payload io_data "IO Data"
+
+rule eth.type == 0x8892 => Profinet

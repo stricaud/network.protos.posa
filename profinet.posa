@@ -9,7 +9,7 @@
 #                    carries IOPS/IOCS + output/input bytes every cycle.
 #   0xFC00-0xFEFF    alarms (not decoded here).
 #
-# DCP block layout: Option(1) Suboption(1) BlockQualifier(2) BlockLength(2)
+# DCP block layout: Option(1) Suboption(1) BlockLength(2) BlockQualifier(2)
 # Value(BlockLength).  Option 0x01 = IP parameters (MAC+IP+mask+gateway packed),
 # 0x02 = device properties (sub 0x02 = NameOfStation), 0xFF = all selector.
 # BlockQualifier bit 0x0001 = reset to factory, 0x8000 = save permanently.
@@ -50,8 +50,8 @@ protocol PN_DCP
                 Device = 0x02
                 All    = 0xFF
             uint8  suboption "Suboption" defaults(0xFF)
-            uint16 block_qualifier "Block Qualifier" defaults(0)
             uint16 block_length "Block Length" defaults(0)
+            uint16 block_qualifier "Block Qualifier" defaults(0)
             bytes[block_length] value "Value"
 
 protocol PN_RT
